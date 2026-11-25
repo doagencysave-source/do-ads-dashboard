@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Do Agency – Quản lý quảng cáo đa nền tảng</title>
+<style>
+:root{--pri:#0B3B8C;--acc:#F28C28;--bg:#F4F6FA;--card:#fff;--txt:#1C2233;--mut:#6B7385;--line:#E3E7EF;--red:#D93838;--yel:#E5A100;--grn:#1F9D55}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+header{background:var(--pri);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+header h1{font-size:18px;margin:0}header small{opacity:.75}
+.wrap{padding:18px 24px;max-width:1440px;margin:auto}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:var(--card);padding:12px 14px;border-radius:10px;border:1px solid var(--line)}
+.bar label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:4px}
+select,input,button{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:#fff}
+button{cursor:pointer;background:var(--pri);color:#fff;border:none}button.ghost{background:#fff;color:var(--pri);border:1px solid var(--pri)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.kpi .l{font-size:12px;color:var(--mut)}.kpi .v{font-size:20px;font-weight:700;margin-top:4px}.kpi .s{font-size:12px;color:var(--mut);margin-top:2px}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:12px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;overflow:auto}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--pri)}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#F0F3F9;color:var(--mut);font-weight:600;position:sticky;top:0;cursor:pointer}th:first-child,td:first-child,td.t{text-align:left}
+tr:hover td{background:#FAFBFE}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+.r{background:#FDECEC;color:var(--red)}.y{background:#FFF5DB;color:#9A6B00}.g{background:#E5F6EC;color:var(--grn)}
+.pbar{height:6px;background:var(--line);border-radius:4px;width:80px;display:inline-block;vertical-align:middle;margin-left:6px;overflow:hidden}.pbar i{display:block;height:100%}
+.alert{border-left:4px solid;padding:8px 10px;margin-bottom:8px;border-radius:6px;background:#FAFBFE}
+.alert b{display:block;margin-bottom:2px}.alert.r{border-color:var(--red)}.alert.y{border-color:var(--yel)}.alert.g{border-color:var(--grn)}
+.alert span{color:var(--txt);font-weight:400}
+.note{font-size:12px;color:var(--mut)}
+#chart svg{width:100%;height:240px}
+dialog{border:none;border-radius:12px;padding:20px;max-width:640px;width:95%}textarea{width:100%;height:160px;font-family:monospace;font-size:12px}
+.pf{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.chip{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--txt);font-size:13px}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+#gate{position:fixed;inset:0;background:var(--pri);display:flex;align-items:center;justify-content:center;z-index:99}
+#gate .box{background:#fff;padding:28px;border-radius:14px;width:320px;text-align:center}#gate input{width:100%;margin:12px 0}
+#cTitle{font-size:16px;font-weight:700;color:var(--pri);margin:14px 0 0}
+</style>
+</head>
+<body>
+<div id="gate"><div class="box"><h3 style="margin:0;color:var(--pri)">DO AGENCY · Ads Control Center</h3><p class="note">Nội bộ – nhập mật khẩu để xem</p>
+<input type="password" id="pw" placeholder="Mật khẩu" onkeydown="if(event.key=='Enter')login()"><button style="width:100%" onclick="login()">Đăng nhập</button><p class="note" id="pwErr" style="color:var(--red)"></p></div></div>
+<header>
+  <div><h1>DO AGENCY · Ads Control Center</h1><small>Quản lý chỉ số quảng cáo đa nền tảng – Meta · TikTok · Google · Zalo · Yandex</small></div>
+  <div style="display:flex;gap:8px">
+    <button class="ghost" style="background:transparent;color:#fff;border-color:#fff" onclick="openImport()">Nhập dữ liệu</button>
+    <button style="background:var(--acc)" onclick="dlTemplate()">Tải file mẫu CSV</button>
+  </div>
+</header>
+<div class="wrap">
+  <div class="bar">
+    <label>Tháng<select id="fMonth" onchange="pickMonth()"></select></label>
+    <label>Từ ngày<input type="date" id="fFrom"></label>
+    <label>Đến ngày<input type="date" id="fTo"></label>
+    <label>Khách hàng<select id="fClient"></select></label>
+    <label>Nền tảng<select id="fPlat"></select></label>
+    <label>Mục tiêu<select id="fObj"></select></label>
+    <button onclick="render()">Lọc</button>
+    <button class="ghost" onclick="logout()">Đăng xuất</button>
+    <span class="note" id="src"></span>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="cTitle"></div>
+
+  <div class="kpis" id="kpis"></div>
+
+  <div class="grid2">
+    <div class="card"><h2>Chi tiêu theo ngày (theo nền tảng)</h2><div id="chart"></div></div>
+    <div class="card"><h2>Đánh giá & đề xuất tối ưu</h2><div id="alerts" style="max-height:260px;overflow:auto"></div></div>
+  </div>
+
+  <div class="card"><h2>Theo khách hàng</h2><div id="tClient"></div></div>
+  <div class="card"><h2>Theo nền tảng</h2><div id="tPlat"></div></div>
+  <div class="card"><h2>Chi tiết chiến dịch</h2><div id="tCamp"></div></div>
+  <p class="note">Đơn vị: VNĐ. Benchmark CTR/CPM/CPC là giả định tham khảo thị trường VN, chỉnh trong mục <code>BENCH</code> của file. Pacing = chi tiêu thực / ngân sách dự kiến tới ngày lọc.</p>
+</div>
+
+<dialog id="dlg">
+  <h3 style="margin-top:0">Nhập dữ liệu</h3>
+  <p class="note">Cách 1: Link Google Sheet (File → Chia sẻ → Xuất bản lên web → CSV).<br>Cách 2: Tải file CSV xuất từ Ads Manager đã đổi cột theo file mẫu.<br>Cách 3: Dán CSV.</p>
+  <input id="gsUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv" style="width:100%;margin-bottom:8px">
+  <input type="file" id="file" accept=".csv" style="margin-bottom:8px">
+  <textarea id="paste" placeholder="Dán CSV tại đây"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+    <button class="ghost" onclick="resetDemo()">Dùng dữ liệu mẫu</button>
+    <button class="ghost" onclick="dlg.close()">Đóng</button>
+    <button onclick="doImport()">Nhập</button>
+  </div>
+</dialog>
+
+<script>
+// ====== CẤU HÌNH ======
+// Benchmark tham khảo (giả định) theo nền tảng – CTR %, CPM VNĐ, CPC VNĐ
+const BENCH={
+  "Meta":{ctr:1.2,cpm:35000,cpc:3500},
+  "TikTok":{ctr:1.0,cpm:25000,cpc:2500},
+  "Google":{ctr:3.5,cpm:60000,cpc:4500},
+  "Zalo":{ctr:0.8,cpm:30000,cpc:4000},
+  "Yandex":{ctr:2.0,cpm:40000,cpc:5000}
+};
+const PCOL={"Meta":"#1877F2","TikTok":"#111111","Google":"#34A853","Zalo":"#0068FF","Yandex":"#FC3F1D"};
+const COLS=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu","ngan_sach_thang","chi_tieu","hien_thi","tiep_can","click","chuyen_doi","doanh_thu","cpa_muc_tieu"];
+// Link Google Sheet mặc định (để trống = dùng dữ liệu đã lưu / dữ liệu mẫu)
+const DEFAULT_SHEET_CSV="";
+// Mật khẩu (SHA-256). Mặc định: DoAgency@2026 – đổi trước khi đưa lên GitHub
+const PASS_HASH="ff35b1406235b5371db42b1d88873a895c45b5022068e29da477f2aae2b4903e";
+
+// ====== DỮ LIỆU MẪU ======
+function demo(){
+  const camps=[
+    ["Do Agency (nội bộ)","Meta","Lead tư vấn dịch vụ","Lead",15e6,120000],
+    ["Do Agency (nội bộ)","TikTok","Video thương hiệu","Lượt xem",8e6,0],
+    ["KH Resort A","Yandex","Search Nga – Booking","Chuyển đổi",30e6,450000],
+    ["KH Dệt may B","Google","Search tuyển dụng","Lead",20e6,90000],
+    ["KH Giáo dục C","Meta","Đăng ký học thử","Lead",25e6,80000],
+    ["KH Giáo dục C","TikTok","Spark Ads phụ huynh","Lead",20e6,80000],
+    ["KH Sản xuất D","Meta","Reels B2B khuôn mẫu","Tin nhắn",10e6,150000],
+    ["KH Sản xuất D","Google","Search ép nhựa","Lead",12e6,200000],
+    ["KH Fintech E","TikTok","Black Friday KOL boost","Chuyển đổi",60e6,30000],
+    ["KH Đặc sản F","TikTok","Live Shop đặc sản","Doanh thu",15e6,40000],
+    ["KH Đặc sản F","Zalo","Zalo Ads khách cũ","Tin nhắn",5e6,60000]
+  ];
+  let s=7,rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+  const out=[],today=new Date();
+  for(let d=89;d>=0;d--){
+    const dt=new Date(today);dt.setDate(today.getDate()-d);const ds=dt.toISOString().slice(0,10);
+    camps.forEach(c=>{
+      const b=BENCH[c[1]],daily=c[4]/30*(0.6+rnd()*0.8);
+      const ctr=b.ctr*(0.5+rnd()*1.1)/100,cpm=b.cpm*(0.7+rnd()*0.8);
+      const imp=Math.round(daily/cpm*1000),clk=Math.round(imp*ctr);
+      const cr=c[5]?(0.02+rnd()*0.08):0,conv=Math.round(clk*cr);
+      const rev=c[3]==="Doanh thu"||c[3]==="Chuyển đổi"?Math.round(conv*(150000+rnd()*500000)):0;
+      out.push({ngay:ds,khach_hang:c[0],nen_tang:c[1],chien_dich:c[2],muc_tieu:c[3],ngan_sach_thang:c[4],chi_tieu:Math.round(daily),hien_thi:imp,tiep_can:Math.round(imp*(0.55+rnd()*0.3)),click:clk,chuyen_doi:conv,doanh_thu:rev,cpa_muc_tieu:c[5]});
+    });
+  }
+  return out;
+}
+
+// ====== TIỆN ÍCH ======
+const $=id=>document.getElementById(id);
+const fmt=n=>isFinite(n)?Math.round(n).toLocaleString("vi-VN"):"–";
+const fm=n=>!isFinite(n)?"–":n>=1e9?(n/1e9).toFixed(2)+" tỷ":n>=1e6?(n/1e6).toFixed(1)+" tr":fmt(n);
+const pct=n=>isFinite(n)?n.toFixed(2)+"%":"–";
+function parseCSV(t){
+  const rows=[];let r=[],f="",q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){r.push(f);f=""}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=""}else if(c!='\r')f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}
+  const h=rows.shift().map(x=>x.trim().toLowerCase());
+  return rows.filter(x=>x.length>1).map(x=>{const o={};h.forEach((k,i)=>{const v=(x[i]||"").trim();o[k]=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu"].includes(k)?v:Number(v.replace(/[^\d.-]/g,""))||0});return o});
+}
+let DATA=[];
+function save(){try{localStorage.setItem("doads",JSON.stringify(DATA))}catch(e){}}
+async function load(){
+  try{const u=localStorage.getItem("doads_url")||DEFAULT_SHEET_CSV;
+    if(u){const t=await (await fetch(u)).text();DATA=parseCSV(t);$("src").textContent="Nguồn: Google Sheet";return}}catch(e){}
+  try{const s=localStorage.getItem("doads");if(s){DATA=JSON.parse(s);$("src").textContent="Nguồn: dữ liệu đã nhập";return}}catch(e){}
+  DATA=demo();$("src").textContent="Đang xem DỮ LIỆU MẪU";
+}
+
+// ====== TÍNH TOÁN ======
+function agg(rows){
+  const a={chi_tieu:0,hien_thi:0,tiep_can:0,click:0,chuyen_doi:0,doanh_thu:0,budget:0,cpaT:0,cpaN:0};
+  rows.forEach(r=>{a.chi_tieu+=r.chi_tieu;a.hien_thi+=r.hien_thi;a.tiep_can+=r.tiep_can;a.click+=r.click;a.chuyen_doi+=r.chuyen_doi;a.doanh_thu+=r.doanh_thu});
+  a.ctr=a.click/a.hien_thi*100;a.cpc=a.chi_tieu/a.click;a.cpm=a.chi_tieu/a.hien_thi*1000;a.cpa=a.chi_tieu/a.chuyen_doi;
+  a.roas=a.doanh_thu/a.chi_tieu;a.freq=a.hien_thi/a.tiep_can;a.cr=a.chuyen_doi/a.click*100;
+  return a;
+}
+// Ngân sách dự kiến tới ngày = ngân sách tháng/số ngày tháng * số ngày đã chạy (theo chiến dịch)
+function budgetFor(rows){
+  const m={};rows.forEach(r=>{const k=r.khach_hang+"|"+r.nen_tang+"|"+r.chien_dich;(m[k]=m[k]||{b:r.ngan_sach_thang,cpa:r.cpa_muc_tieu,days:new Set()}).days.add(r.ngay)});
+  let b=0;Object.values(m).forEach(x=>b+=x.b/30*x.days.size);return b;
+}
+function cpaTarget(rows){const s=rows.filter(r=>r.cpa_muc_tieu>0);if(!s.length)return 0;
+  const w=s.reduce((t,r)=>t+r.chi_tieu,0);return s.reduce((t,r)=>t+r.cpa_muc_tieu*r.chi_tieu,0)/w}
+function benchFor(rows){const a={ctr:0,cpm:0,cpc:0},w=rows.reduce((t,r)=>t+r.chi_tieu,0)||1;
+  rows.forEach(r=>{const b=BENCH[r.nen_tang]||BENCH.Meta;a.ctr+=b.ctr*r.chi_tieu/w;a.cpm+=b.cpm*r.chi_tieu/w;a.cpc+=b.cpc*r.chi_tieu/w});return a}
+
+// Đánh giá: 100 điểm, trừ theo từng tiêu chí
+function evaluate(rows){
+  const a=agg(rows),bud=budgetFor(rows),pace=a.chi_tieu/bud*100,bm=benchFor(rows),tc=cpaTarget(rows);
+  let sc=100;const issues=[];
+  if(a.ctr<bm.ctr*0.7){sc-=20;issues.push(["r","CTR thấp ("+pct(a.ctr)+" < chuẩn "+pct(bm.ctr)+")","Thay creative/hook 3s đầu, test 2–3 mẫu mới"])}
+  else if(a.ctr<bm.ctr){sc-=8;issues.push(["y","CTR dưới chuẩn nhẹ","Làm mới tiêu đề, thử định dạng video ngắn"])}
+  if(a.cpm>bm.cpm*1.4){sc-=12;issues.push(["y","CPM cao ("+fm(a.cpm)+")","Mở rộng tệp, thử Advantage+/Smart Targeting, đổi khung giờ"])}
+  if(tc&&a.chuyen_doi){if(a.cpa>tc*1.3){sc-=25;issues.push(["r","CPA vượt mục tiêu "+Math.round((a.cpa/tc-1)*100)+"%","Tắt nhóm QC CPA cao, dồn ngân sách nhóm tốt, kiểm tra landing/form"])}
+    else if(a.cpa>tc){sc-=10;issues.push(["y","CPA nhỉnh hơn mục tiêu","Tối ưu tệp, loại vị trí hiển thị kém"])}}
+  if(tc&&!a.chuyen_doi&&a.chi_tieu>tc*2){sc-=25;issues.push(["r","Chưa có chuyển đổi","Kiểm tra pixel/sự kiện, form, tracking"])}
+  if(pace>115){sc-=10;issues.push(["y","Tiêu vượt ngân sách ("+Math.round(pace)+"%)","Giảm ngân sách ngày hoặc thông báo khách nạp thêm"])}
+  else if(pace<80){sc-=8;issues.push(["y","Tiêu chậm ("+Math.round(pace)+"%)","Tăng bid/ngân sách, nới tệp để kịp KPI tháng"])}
+  if(a.freq>3.5){sc-=8;issues.push(["y","Tần suất cao ("+a.freq.toFixed(1)+")","Xoay creative, mở rộng tệp tránh bão hòa"])}
+  if(a.roas&&a.roas<1){sc-=10;issues.push(["r","ROAS < 1 ("+a.roas.toFixed(2)+")","Xem lại sản phẩm/giá, chỉ giữ chiến dịch có lãi"])}
+  sc=Math.max(0,sc);
+  return {a,bud,pace,tc,sc,issues,lv:sc>=80?"g":sc>=60?"y":"r"};
+}
+const tag=e=>`<span class="tag ${e.lv}">${e.sc} · ${e.lv=="g"?"Tốt":e.lv=="y"?"Cần tối ưu":"Báo động"}</span>`;
+const pbar=p=>{const c=p>115?"var(--red)":p<80?"var(--yel)":"var(--grn)";return `${isFinite(p)?Math.round(p)+"%":"–"}<span class="pbar"><i style="width:${Math.min(p,100)||0}%;background:${c}"></i></span>`};
+
+// ====== GIAO DIỆN ======
+function fillFilters(){
+  const u=k=>[...new Set(DATA.map(r=>r[k]))].sort();
+  const opt=(el,arr)=>{$(el).innerHTML='<option value="">Tất cả</option>'+arr.map(x=>`<option>${x}</option>`).join("")};
+  opt("fClient",u("khach_hang"));opt("fPlat",u("nen_tang"));opt("fObj",u("muc_tieu"));
+  const ds=u("ngay");$("fFrom").value=ds[0]||"";$("fTo").value=ds[ds.length-1]||"";fillMonths();
+  try{const k=new URLSearchParams(location.search).get("kh");if(k)$("fClient").value=k}catch(e){}
+}
+function fillMonths(){
+  const ms=[...new Set(DATA.map(r=>r.ngay.slice(0,7)))].sort().reverse();
+  $("fMonth").innerHTML='<option value="">Tùy chọn ngày</option>'+ms.map(m=>`<option value="${m}">Tháng ${m.slice(5)}/${m.slice(0,4)}</option>`).join("");
+}
+function pickMonth(){const m=$("fMonth").value;if(!m)return;const [y,mo]=m.split("-").map(Number);
+  $("fFrom").value=m+"-01";$("fTo").value=m+"-"+String(new Date(y,mo,0).getDate()).padStart(2,"0");render()}
+function chips(){const cs=[...new Set(DATA.map(r=>r.khach_hang))].sort(),cur=$("fClient").value;
+  $("chips").innerHTML=["",...cs].map(c=>`<button class="chip ${c==cur?"on":""}" onclick="pickClient('${c.replace(/'/g,"\\'")}')">${c||"Tất cả khách hàng"}</button>`).join("");
+  $("cTitle").textContent=cur?"Báo cáo riêng: "+cur:"";}
+function pickClient(c){$("fClient").value=c;const u=new URL(location);c?u.searchParams.set("kh",c):u.searchParams.delete("kh");history.replaceState(null,"",u);render()}
+function filtered(){
+  const f=$("fFrom").value,t=$("fTo").value,c=$("fClient").value,p=$("fPlat").value,o=$("fObj").value;
+  return DATA.filter(r=>(!f||r.ngay>=f)&&(!t||r.ngay<=t)&&(!c||r.khach_hang==c)&&(!p||r.nen_tang==p)&&(!o||r.muc_tieu==o));
+}
+function group(rows,keyFn){const m={};rows.forEach(r=>{const k=keyFn(r);(m[k]=m[k]||[]).push(r)});return m}
+function table(el,groups,label){
+  const list=Object.entries(groups).map(([k,rs])=>({k,e:evaluate(rs)})).sort((x,y)=>y.e.a.chi_tieu-x.e.a.chi_tieu);
+  let h=`<table><thead><tr><th>${label}</th><th>Chi tiêu</th><th>Ngân sách dự kiến</th><th>Pacing</th><th>Hiển thị</th><th>CTR</th><th>CPM</th><th>CPC</th><th>Chuyển đổi</th><th>CPA</th><th>CPA mục tiêu</th><th>ROAS</th><th>Tần suất</th><th>Đánh giá</th></tr></thead><tbody>`;
+  list.forEach(({k,e})=>{const a=e.a;h+=`<tr><td>${k}</td><td>${fmt(a.chi_tieu)}</td><td>${fmt(e.bud)}</td><td>${pbar(e.pace)}</td><td>${fmt(a.hien_thi)}</td><td>${pct(a.ctr)}</td><td>${fmt(a.cpm)}</td><td>${fmt(a.cpc)}</td><td>${fmt(a.chuyen_doi)}</td><td>${fmt(a.cpa)}</td><td>${e.tc?fmt(e.tc):"–"}</td><td>${a.roas?a.roas.toFixed(2):"–"}</td><td>${isFinite(a.freq)?a.freq.toFixed(2):"–"}</td><td>${tag(e)}</td></tr>`});
+  $(el).innerHTML=h+"</tbody></table>";
+  return list;
+}
+function render(){
+  chips();
+  const rows=filtered(),e=evaluate(rows),a=e.a;
+  const K=[["Chi tiêu",fm(a.chi_tieu)+" đ","Ngân sách dự kiến "+fm(e.bud)],["Pacing ngân sách",isFinite(e.pace)?Math.round(e.pace)+"%":"–","Chuẩn 80–115%"],["Hiển thị",fm(a.hien_thi),"Tiếp cận "+fm(a.tiep_can)],["CTR",pct(a.ctr),"Tần suất "+(isFinite(a.freq)?a.freq.toFixed(2):"–")],["CPM",fmt(a.cpm)+" đ","/1.000 hiển thị"],["CPC",fmt(a.cpc)+" đ",fmt(a.click)+" click"],["Chuyển đổi",fmt(a.chuyen_doi),"Tỷ lệ CĐ "+pct(a.cr)],["CPA",fmt(a.cpa)+" đ","Mục tiêu "+(e.tc?fmt(e.tc):"–")],["Doanh thu",fm(a.doanh_thu)+" đ","ROAS "+(a.roas?a.roas.toFixed(2):"–")],["Điểm tối ưu",e.sc+"/100",e.lv=="g"?"Tốt":e.lv=="y"?"Cần tối ưu":"Báo động"]];
+  $("kpis").innerHTML=K.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("");
+  table("tClient",group(rows,r=>r.khach_hang),"Khách hàng");
+  table("tPlat",group(rows,r=>r.nen_tang),"Nền tảng");
+  const camps=table("tCamp",group(rows,r=>r.khach_hang+" · "+r.nen_tang+" · "+r.chien_dich),"Chiến dịch");
+  // Cảnh báo: ưu tiên chiến dịch điểm thấp
+  const al=[];camps.forEach(({k,e})=>e.issues.forEach(i=>al.push({k,i,sc:e.sc})));
+  al.sort((x,y)=>(x.i[0]=="r"?0:1)-(y.i[0]=="r"?0:1)||x.sc-y.sc);
+  $("alerts").innerHTML=al.length?al.slice(0,40).map(x=>`<div class="alert ${x.i[0]}"><b>${x.i[0]=="r"?"🔴":"🟡"} ${x.k}</b>${x.i[1]}<br><span>→ ${x.i[2]}</span></div>`).join(""):'<div class="alert g"><b>🟢 Tất cả chiến dịch ổn</b></div>';
+  chart(rows);
+}
+function chart(rows){
+  const days=[...new Set(rows.map(r=>r.ngay))].sort(),plats=[...new Set(rows.map(r=>r.nen_tang))];
+  const m={};rows.forEach(r=>{m[r.ngay]=m[r.ngay]||{};m[r.ngay][r.nen_tang]=(m[r.ngay][r.nen_tang]||0)+r.chi_tieu});
+  const tot=days.map(d=>plats.reduce((t,p)=>t+(m[d][p]||0),0)),max=Math.max(...tot,1);
+  const W=800,H=220,pl=50,bw=(W-pl)/Math.max(days.length,1);
+  let s=`<svg viewBox="0 0 ${W} ${H+30}">`;
+  for(let i=0;i<=4;i++){const y=H-H*i/4;s+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#E3E7EF"/><text x="${pl-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#6B7385">${fm(max*i/4)}</text>`}
+  days.forEach((d,i)=>{let y=H;plats.forEach(p=>{const v=m[d][p]||0,h=v/max*H;y-=h;s+=`<rect x="${pl+i*bw+1}" y="${y}" width="${bw-2}" height="${h}" fill="${PCOL[p]||"#999"}"><title>${d} · ${p}: ${fmt(v)} đ</title></rect>`});
+    if(i%Math.ceil(days.length/10)==0)s+=`<text x="${pl+i*bw+bw/2}" y="${H+14}" font-size="10" text-anchor="middle" fill="#6B7385">${d.slice(5)}</text>`});
+  s+="</svg>"+plats.map(p=>`<span style="margin-right:12px;font-size:12px"><i class="pf" style="background:${PCOL[p]||"#999"}"></i>${p}</span>`).join("");
+  $("chart").innerHTML=s;
+}
+
+// ====== NHẬP / XUẤT ======
+const dlg=$("dlg");function openImport(){dlg.showModal()}
+async function doImport(){
+  try{
+    const u=$("gsUrl").value.trim();
+    if(u){DATA=parseCSV(await (await fetch(u)).text());localStorage.setItem("doads_url",u);$("src").textContent="Nguồn: Google Sheet"}
+    else if($("file").files[0]){DATA=parseCSV(await $("file").files[0].text());localStorage.removeItem("doads_url");save();$("src").textContent="Nguồn: file CSV"}
+    else if($("paste").value.trim()){DATA=parseCSV($("paste").value);localStorage.removeItem("doads_url");save();$("src").textContent="Nguồn: dữ liệu dán"}
+    dlg.close();fillFilters();render();
+  }catch(e){alert("Lỗi đọc dữ liệu: "+e.message)}
+}
+function resetDemo(){try{localStorage.removeItem("doads");localStorage.removeItem("doads_url")}catch(e){}DATA=demo();$("src").textContent="Đang xem DỮ LIỆU MẪU";dlg.close();fillFilters();render()}
+function dlTemplate(){
+  const csv=COLS.join(",")+"\n"+DATA.slice(0,22).map(r=>COLS.map(c=>`"${r[c]}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="mau_du_lieu_quang_cao.csv";a.click();
+}
+async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+async function login(){if(await sha($("pw").value)===PASS_HASH){try{sessionStorage.setItem("doads_ok","1")}catch(e){}start()}else $("pwErr").textContent="Sai mật khẩu"}
+function logout(){try{sessionStorage.removeItem("doads_ok")}catch(e){}location.reload()}
+function start(){$("gate").style.display="none";load().then(()=>{fillFilters();render()})}
+try{if(sessionStorage.getItem("doads_ok"))start()}catch(e){}
+</script>
+</body>
+</html>
