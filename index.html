@@ -103,6 +103,7 @@ textarea{height:150px;font-family:ui-monospace,monospace;font-size:12px}
     <button data-t="pf">Nền tảng</button>
     <button data-t="cp">Chiến dịch</button>
     <button data-t="al">Cảnh báo tối ưu<span class="cnt" id="alCnt">0</span></button>
+    <button data-t="cf">Cấu hình khách</button>
   </nav>
 </header>
 
@@ -166,6 +167,11 @@ textarea{height:150px;font-family:ui-monospace,monospace;font-size:12px}
     <div class="ttl"><h2>Cảnh báo & đề xuất tối ưu</h2><span id="alSum"></span></div>
     <div class="g g11"><div class="card"><h3>🔴 Báo động</h3><div class="sub">Xử lý trong ngày</div><div id="alR"></div></div>
     <div class="card"><h3>🟡 Cần tối ưu</h3><div class="sub">Xử lý trong tuần</div><div id="alY"></div></div></div>
+  </section>
+  <section class="tab" id="t-cf">
+    <div class="ttl"><h2>Cấu hình theo tài khoản quảng cáo</h2><span>Đặt tên khách, ngân sách tháng, CPA mục tiêu. Lưu trên trình duyệt này.</span></div>
+    <div class="card"><div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap"><button class="btn" onclick="saveCfg()">Lưu cấu hình</button><button class="btn gh" onclick="exportCfg()">Tải file cấu hình</button><label class="btn gh" style="cursor:pointer">Nhập file cấu hình<input type="file" accept=".json" style="display:none" onchange="importCfg(this)"></label><span class="src" id="cfMsg"></span></div>
+    <div class="tw" id="tCfg"></div><p class="note">Gợi ý: gộp nhiều tài khoản về 1 khách bằng cách đặt cùng tên khách. Tick "Ẩn" với tài khoản không cần theo dõi. Có thể xuất file để dùng trên máy khác.</p></div>
   </section>
   <p class="note">Đơn vị: VNĐ. Benchmark CTR/CPM/CPC là giả định tham khảo thị trường VN, chỉnh ở mục BENCH trong code. Pacing = chi tiêu thực / ngân sách dự kiến tới ngày lọc (chuẩn 80–115%). % thay đổi so với kỳ liền trước có cùng số ngày.</p>
 </div>
@@ -239,7 +245,7 @@ function parseCSV(t){
     else if(c=='"')q=true;else if(c==','){r.push(f);f=""}else if(c=='\n'){r.push(f);rows.push(r);r=[];f=""}else if(c!='\r')f+=c}
   if(f||r.length){r.push(f);rows.push(r)}
   const h=rows.shift().map(x=>x.trim().toLowerCase().replace(/^﻿/,""));
-  const txt=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu"];
+  const txt=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu","tai_khoan_id"];
   return rows.filter(x=>x.length>1&&x.join("").trim()).map(x=>{const o={};h.forEach((k,i)=>{const v=(x[i]||"").trim();o[k]=txt.includes(k)?v:Number(v.replace(/[^\d.-]/g,""))||0});return o});
 }
 let DATA=[],IS_DEMO=false;
@@ -247,7 +253,22 @@ const charts={};
 function mk(id,cfg){if(charts[id])charts[id].destroy();if(typeof Chart=="undefined")return;charts[id]=new Chart($(id),cfg)}
 if(typeof Chart!="undefined"){Chart.defaults.font.family='-apple-system,"Segoe UI",Roboto,Arial,sans-serif';Chart.defaults.font.size=11;Chart.defaults.color="#667089";Chart.defaults.plugins.legend.labels.boxWidth=10;Chart.defaults.plugins.legend.labels.usePointStyle=true;Chart.defaults.maintainAspectRatio=false}
 
+const OBJ={OUTCOME_LEADS:"Lead",LEAD_GENERATION:"Lead",OUTCOME_ENGAGEMENT:"Tương tác",POST_ENGAGEMENT:"Tương tác",PAGE_LIKES:"Like trang",OUTCOME_TRAFFIC:"Lưu lượng",LINK_CLICKS:"Lưu lượng",OUTCOME_AWARENESS:"Nhận diện",REACH:"Nhận diện",BRAND_AWARENESS:"Nhận diện",OUTCOME_SALES:"Doanh số",CONVERSIONS:"Chuyển đổi",MESSAGES:"Tin nhắn",VIDEO_VIEWS:"Lượt xem video",OUTCOME_APP_PROMOTION:"Ứng dụng"};
+let RAW=[],META=null;
+let DEF_CFG={};
+function getCfg(){let l={};try{l=JSON.parse(localStorage.getItem("doads_cfg")||"{}")}catch(e){}const o={...DEF_CFG};for(const k in l)o[k]={...(DEF_CFG[k]||{}),...l[k]};return o}
+function applyCfg(rows){const c=getCfg();return rows.filter(r=>!(c[r.tai_khoan_id]||{}).an).map(r=>{const x=c[r.tai_khoan_id]||{};return {...r,khach_hang:x.ten||r.khach_hang,ngan_sach_thang:+x.ns||r.ngan_sach_thang||0,cpa_muc_tieu:+x.cpa||r.cpa_muc_tieu||0,muc_tieu:OBJ[r.muc_tieu]||r.muc_tieu}})}
+async function decryptData(pw){
+  const res=await fetch("data.enc.json?t="+Date.now(),{cache:"no-store"});if(!res.ok)throw new Error("no data");
+  const j=await res.json(),b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(pw),"PBKDF2",false,["deriveKey"]);
+  const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt:b(j.salt),iterations:j.iter,hash:"SHA-256"},base,{name:"AES-GCM",length:256},false,["decrypt"]);
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:b(j.iv)},key,b(j.ct));
+  const obj=JSON.parse(new TextDecoder().decode(pt));META=obj.meta||null;DEF_CFG=obj.cfg||{};return parseCSV(obj.csv);
+}
 async function load(){
+  try{const pw=sessionStorage.getItem("doads_pw");if(pw&&!localStorage.getItem("doads_url")&&!localStorage.getItem("doads")){RAW=await decryptData(pw);DATA=applyCfg(RAW);IS_DEMO=false;
+    $("src").textContent="Nguồn: Meta Ads (tự động)"+(META&&META.updated?" · cập nhật "+META.updated:"");return}}catch(e){console.log(e)}
   try{const u=localStorage.getItem("doads_url")||DEFAULT_SHEET_CSV;
     if(u){DATA=parseCSV(await (await fetch(u)).text());IS_DEMO=false;$("src").textContent="Nguồn: Google Sheet";return}}catch(e){}
   try{const s=localStorage.getItem("doads");if(s){DATA=JSON.parse(s);IS_DEMO=false;$("src").textContent="Nguồn: dữ liệu đã nhập";return}}catch(e){}
@@ -261,13 +282,13 @@ function agg(rows){
   a.ctr=a.click/a.hien_thi*100;a.cpc=a.chi_tieu/a.click;a.cpm=a.chi_tieu/a.hien_thi*1000;a.cpa=a.chi_tieu/a.chuyen_doi;
   a.roas=a.doanh_thu/a.chi_tieu;a.freq=a.hien_thi/a.tiep_can;a.cr=a.chuyen_doi/a.click*100;return a;
 }
-function budgetFor(rows){const m={};rows.forEach(r=>{const k=r.khach_hang+"|"+r.nen_tang+"|"+r.chien_dich;(m[k]=m[k]||{b:r.ngan_sach_thang,d:new Set()}).d.add(r.ngay)});
+function budgetFor(rows){const m={};rows.forEach(r=>{const k=r.tai_khoan_id||(r.khach_hang+"|"+r.nen_tang+"|"+r.chien_dich);(m[k]=m[k]||{b:r.ngan_sach_thang||0,d:new Set()}).d.add(r.ngay)});
   let b=0;Object.values(m).forEach(x=>b+=x.b/30*x.d.size);return b}
 function cpaTarget(rows){const s=rows.filter(r=>r.cpa_muc_tieu>0);if(!s.length)return 0;const w=s.reduce((t,r)=>t+r.chi_tieu,0)||1;return s.reduce((t,r)=>t+r.cpa_muc_tieu*r.chi_tieu,0)/w}
 function benchFor(rows){const a={ctr:0,cpm:0,cpc:0},w=rows.reduce((t,r)=>t+r.chi_tieu,0)||1;
   rows.forEach(r=>{const b=BENCH[r.nen_tang]||BENCH.Meta;a.ctr+=b.ctr*r.chi_tieu/w;a.cpm+=b.cpm*r.chi_tieu/w;a.cpc+=b.cpc*r.chi_tieu/w});return a}
 function evaluate(rows){
-  const a=agg(rows),bud=budgetFor(rows),pace=a.chi_tieu/bud*100,bm=benchFor(rows),tc=cpaTarget(rows);
+  const a=agg(rows),bud=budgetFor(rows),pace=bud>0?rows.reduce((t,r)=>t+(r.ngan_sach_thang>0?r.chi_tieu:0),0)/bud*100:NaN,bm=benchFor(rows),tc=cpaTarget(rows);
   let sc=100;const is=[];
   if(a.ctr<bm.ctr*0.7){sc-=20;is.push(["r","CTR thấp: "+pct(a.ctr)+" (chuẩn "+pct(bm.ctr)+")","Thay creative, làm lại hook 3 giây đầu, test 2–3 mẫu mới"])}
   else if(a.ctr<bm.ctr){sc-=8;is.push(["y","CTR dưới chuẩn nhẹ: "+pct(a.ctr),"Làm mới tiêu đề, thử video ngắn dọc"])}
@@ -316,11 +337,13 @@ const group=(rows,fn)=>{const m={};rows.forEach(r=>{const k=fn(r);(m[k]=m[k]||[]
 let ROWS=[],CAMPS=[];
 function render(){
   chips();ROWS=filtered();const c=$("fClient").value;
-  $("demo").style.display=IS_DEMO?"block":"none";
+  const noBud=!IS_DEMO&&!DATA.some(r=>r.ngan_sach_thang>0);
+  $("demo").style.display=(IS_DEMO||noBud)?"block":"none";
+  $("demo").innerHTML=IS_DEMO?'Đang xem <b>DỮ LIỆU MẪU</b>: số liệu tạo ngẫu nhiên để minh họa, không phải kết quả thật của khách.':'Số liệu thật từ Meta Ads. Chưa đặt <b>ngân sách tháng / CPA mục tiêu</b> nên chưa tính pacing và so CPA. Vào tab <b>Cấu hình khách</b> để điền.';
   $("ovTitle").textContent=c?"Báo cáo: "+c:"Tổng quan toàn công ty";
   $("ovRange").textContent=($("fFrom").value||"…")+" → "+($("fTo").value||"…")+" · "+uniq(ROWS,"chien_dich").length+" chiến dịch";
   if(!ROWS.length){$("kpis").innerHTML='<div class="card empty" style="grid-column:1/-1">Không có dữ liệu trong khoảng lọc</div>'}
-  renderKpis();renderOverview();renderClients();renderPlat();renderCamp();renderAlerts();
+  renderKpis();renderOverview();renderClients();renderPlat();renderCamp();renderAlerts();renderCfg();
 }
 function chips(){const cur=$("fClient").value;
   $("chips").innerHTML=["",...uniq(DATA,"khach_hang")].map(c=>`<button class="chip ${c==cur?"on":""}" data-c="${esc(c)}">${c?esc(c):"Tất cả khách hàng"}</button>`).join("");
@@ -416,6 +439,18 @@ function renderAlerts(){
   $("alCnt").textContent=al.length;$("alCnt").style.display=al.length?"inline":"none";
   $("alSum").textContent=R.length+" báo động · "+Y.length+" cần tối ưu";
 }
+// ================= CẤU HÌNH =================
+function renderCfg(){
+  const src=RAW.length?RAW:[];if(!src.length){$("tCfg").innerHTML='<div class="empty">Chưa có dữ liệu thật để cấu hình (đang xem dữ liệu mẫu).</div>';return}
+  const c=getCfg(),acc={};src.forEach(r=>{const a=acc[r.tai_khoan_id]=acc[r.tai_khoan_id]||{id:r.tai_khoan_id,ten:r.khach_hang,pf:r.nen_tang,chi:0,last:""};a.chi+=r.chi_tieu;if(r.ngay>a.last)a.last=r.ngay});
+  const list=Object.values(acc).sort((a,b)=>b.chi-a.chi);
+  $("tCfg").innerHTML=`<table><thead><tr><th>Tài khoản</th><th>Nền tảng</th><th>Chi 90 ngày</th><th>Ngày chạy gần nhất</th><th>Tên khách hiển thị</th><th>Ngân sách/tháng</th><th>CPA mục tiêu</th><th>Ẩn</th></tr></thead><tbody>${list.map(a=>{const x=c[a.id]||{};return`<tr data-id="${esc(a.id)}"><td><b>${esc(a.ten)}</b><div class="src">${esc(a.id)}</div></td><td>${esc(a.pf)}</td><td>${fmt(a.chi)}</td><td>${a.last}</td>
+  <td><input class="search" style="min-width:180px" data-f="ten" value="${esc(x.ten||"")}" placeholder="${esc(a.ten)}"></td><td><input class="search" style="min-width:110px" data-f="ns" type="number" value="${x.ns||""}" placeholder="0"></td><td><input class="search" style="min-width:100px" data-f="cpa" type="number" value="${x.cpa||""}" placeholder="0"></td><td><input type="checkbox" data-f="an" ${x.an?"checked":""}></td></tr>`}).join("")}</tbody></table>`;
+}
+function saveCfg(){const c={};document.querySelectorAll("#tCfg tr[data-id]").forEach(tr=>{const o={};tr.querySelectorAll("[data-f]").forEach(i=>{const v=i.type=="checkbox"?i.checked:i.value.trim();if(v)o[i.dataset.f]=v});if(Object.keys(o).length)c[tr.dataset.id]=o});
+  try{localStorage.setItem("doads_cfg",JSON.stringify(c))}catch(e){}DATA=applyCfg(RAW);fillFilters();render();$("cfMsg").textContent="Đã lưu "+Object.keys(c).length+" tài khoản"}
+function exportCfg(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(getCfg(),null,1)],{type:"application/json"}));a.download="cau_hinh_ads_do_agency.json";a.click()}
+async function importCfg(inp){try{const j=JSON.parse(await inp.files[0].text());localStorage.setItem("doads_cfg",JSON.stringify(j));renderCfg();DATA=applyCfg(RAW);fillFilters();render();$("cfMsg").textContent="Đã nhập cấu hình"}catch(e){alert("File không hợp lệ")}}
 // ================= TAB =================
 function show(t){document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.t==t));
   document.querySelectorAll(".tab").forEach(s=>s.classList.toggle("on",s.id=="t-"+t));
@@ -440,8 +475,8 @@ function dlTemplate(){
 }
 // ================= ĐĂNG NHẬP =================
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-async function login(){if(await sha($("pw").value)===PASS_HASH){try{sessionStorage.setItem("doads_ok",PASS_HASH)}catch(e){}start()}else $("pwErr").textContent="Sai mật khẩu"}
-function logout(){try{sessionStorage.removeItem("doads_ok")}catch(e){}location.reload()}
+async function login(){if(await sha($("pw").value)===PASS_HASH){try{sessionStorage.setItem("doads_ok",PASS_HASH);sessionStorage.setItem("doads_pw",$("pw").value)}catch(e){}start()}else $("pwErr").textContent="Sai mật khẩu"}
+function logout(){try{sessionStorage.removeItem("doads_ok");sessionStorage.removeItem("doads_pw")}catch(e){}location.reload()}
 function start(){$("gate").style.display="none";load().then(()=>{fillFilters();render()})}
 try{if(sessionStorage.getItem("doads_ok")===PASS_HASH)start()}catch(e){}
 </script>
