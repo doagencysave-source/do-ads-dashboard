@@ -41,14 +41,14 @@ nav .cnt{background:var(--red);color:#fff;border-radius:10px;padding:0 6px;font-
 .chip{padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--txt);font-size:13px;cursor:pointer}
 .chip:hover{border-color:var(--pri2)}.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 .ttl{display:flex;align-items:baseline;gap:10px;margin:14px 0 10px}.ttl h2{margin:0;font-size:18px}.ttl span{color:var(--mut);font-size:13px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:12px}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;position:relative}
 .kpi .l{font-size:12px;color:var(--mut);font-weight:600}.kpi .v{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.3px}
 .kpi .s{font-size:12px;color:var(--mut);margin-top:3px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .d{font-weight:700;font-size:12px;padding:1px 6px;border-radius:6px}.d.up{color:var(--grn);background:var(--grnbg)}.d.dn{color:var(--red);background:var(--redbg)}.d.eq{color:var(--mut);background:#EEF1F6}
 .kpi.hl{background:linear-gradient(135deg,#0B3B8C,#1E56C2);color:#fff;border:none}.kpi.hl .l,.kpi.hl .s{color:rgba(255,255,255,.8)}
 .g{display:grid;gap:12px;margin-bottom:12px}.g2{grid-template-columns:2fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g11{grid-template-columns:1fr 1fr}
-@media(max-width:1000px){.g2,.g3,.g11{grid-template-columns:1fr}}
+@media(max-width:1000px){.g2,.g3,.g11{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;min-width:0}
 .card h3{font-size:14px;margin:0 0 2px;color:var(--txt)}.card .sub{font-size:12px;color:var(--mut);margin-bottom:10px}
 .cv{position:relative;height:260px}.cv.sm{height:220px}
@@ -197,27 +197,28 @@ const COLS=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu","ngan_sach_th
 // ================= DỮ LIỆU MẪU =================
 function demo(){
   const camps=[
-    ["Do Agency","Meta","Lead tư vấn dịch vụ","Lead",15e6,120000],
-    ["Do Agency","TikTok","Video thương hiệu Đức Tích Cực","Lượt xem",8e6,0],
-    ["Corona Resort","Yandex","Search Nga – Booking","Chuyển đổi",30e6,450000],
-    ["Hòa Thọ / Merriman","Google","Search tuyển dụng","Lead",20e6,90000],
-    ["Eviedu","Meta","Đăng ký học thử","Lead",25e6,80000],
-    ["Eviedu","TikTok","Spark Ads phụ huynh","Lead",20e6,80000],
-    ["Minh Thịnh Lợi","Meta","Reels B2B khuôn mẫu","Tin nhắn",10e6,150000],
-    ["Minh Thịnh Lợi","Google","Search ép nhựa","Lead",12e6,200000],
-    ["MoMo","TikTok","Black Friday KOL boost","Chuyển đổi",60e6,30000],
-    ["Đặc Sản Từ Làng","TikTok","Live Shop đặc sản","Doanh thu",15e6,40000],
-    ["Đặc Sản Từ Làng","Zalo","Zalo Ads khách cũ","Tin nhắn",5e6,60000]
+    // [khách, nền tảng, chiến dịch, mục tiêu, ngân sách tháng, CPA mục tiêu, hệ số CTR, hệ số tỷ lệ CĐ, hệ số tốc độ tiêu]
+    ["Do Agency","Meta","Lead tư vấn dịch vụ","Lead",15e6,120000,1,1,1],
+    ["Do Agency","TikTok","Video thương hiệu Đức Tích Cực","Lượt xem",8e6,0,1.3,1,1],
+    ["Corona Resort","Yandex","Search Nga – Booking","Chuyển đổi",30e6,450000,0.55,1,1],
+    ["Hòa Thọ / Merriman","Google","Search tuyển dụng","Lead",20e6,90000,1,1,0.7],
+    ["Eviedu","Meta","Đăng ký học thử","Lead",25e6,80000,1,1,1],
+    ["Eviedu","TikTok","Spark Ads phụ huynh","Lead",20e6,80000,0.9,0.35,1],
+    ["Minh Thịnh Lợi","Meta","Reels B2B khuôn mẫu","Tin nhắn",10e6,150000,1,1,1.25],
+    ["Minh Thịnh Lợi","Google","Search ép nhựa","Lead",12e6,200000,1,0.6,1],
+    ["MoMo","TikTok","Black Friday KOL boost","Chuyển đổi",60e6,30000,1.1,1,1],
+    ["Đặc Sản Từ Làng","TikTok","Live Shop đặc sản","Doanh thu",15e6,40000,1,1,1],
+    ["Đặc Sản Từ Làng","Zalo","Zalo Ads khách cũ","Tin nhắn",5e6,60000,0.6,1,0.75]
   ];
   let s=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
   const out=[],today=new Date();
   for(let d=89;d>=0;d--){
     const dt=new Date(today);dt.setDate(today.getDate()-d);const ds=dt.toISOString().slice(0,10);
     camps.forEach(c=>{
-      const b=BENCH[c[1]],daily=c[4]/30*(0.6+rnd()*0.8);
-      const ctr=b.ctr*(0.5+rnd()*1.1)/100,cpm=b.cpm*(0.7+rnd()*0.8);
+      const b=BENCH[c[1]],daily=c[4]/30*(0.6+rnd()*0.8)*c[8];
+      const ctr=b.ctr*(0.75+rnd()*0.6)*c[6]/100,cpm=b.cpm*(0.7+rnd()*0.8);
       const imp=Math.round(daily/cpm*1000),clk=Math.round(imp*ctr);
-      const conv=c[5]?Math.round(clk*(0.02+rnd()*0.08)):0;
+      const conv=c[5]?Math.round(clk*(0.03+rnd()*0.05)*c[7]):0;
       const rev=(c[3]=="Doanh thu"||c[3]=="Chuyển đổi")?Math.round(conv*(150000+rnd()*500000)):0;
       out.push({ngay:ds,khach_hang:c[0],nen_tang:c[1],chien_dich:c[2],muc_tieu:c[3],ngan_sach_thang:c[4],chi_tieu:Math.round(daily),hien_thi:imp,tiep_can:Math.round(imp*(0.55+rnd()*0.3)),click:clk,chuyen_doi:conv,doanh_thu:rev,cpa_muc_tieu:c[5]});
     });
@@ -350,7 +351,7 @@ function renderOverview(){
   mk("cTrend",{data:{labels:days.map(d=>d.slice(8)+"/"+d.slice(5,7)),datasets:[
     ...plats.map(p=>({type:"bar",label:p,stack:"s",backgroundColor:PCOL[p]||"#999",data:days.map(d=>(byDay[d]||[]).filter(r=>r.nen_tang==p).reduce((t,r)=>t+r.chi_tieu,0)),yAxisID:"y",borderRadius:2})),
     {type:"line",label:"CPA",data:days.map(d=>{const a=agg(byDay[d]||[]);return isFinite(a.cpa)?Math.round(a.cpa):null}),borderColor:"#F28C28",backgroundColor:"#F28C28",yAxisID:"y1",tension:.35,pointRadius:0,borderWidth:2}]},
-    options:{interaction:{mode:"index",intersect:false},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,ticks:{callback:v=>fm(v)},grid:{color:"#EEF1F6"}},y1:{position:"right",grid:{display:false},ticks:{callback:v=>fm(v)}}},
+    options:{interaction:{mode:"index",intersect:false},scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,beginAtZero:true,ticks:{callback:v=>fm(v)},grid:{color:"#EEF1F6"}},y1:{position:"right",beginAtZero:true,grid:{display:false},ticks:{callback:v=>fm(v)}}},
       plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+": "+fmt(c.raw)+"đ"}}}}});
   const sp=plats.map(p=>ROWS.filter(r=>r.nen_tang==p).reduce((t,r)=>t+r.chi_tieu,0)),tot=sp.reduce((a,b)=>a+b,0)||1;
   mk("cShare",{type:"doughnut",data:{labels:plats,datasets:[{data:sp,backgroundColor:plats.map(p=>PCOL[p]||"#999"),borderWidth:2,borderColor:"#fff"}]},
@@ -364,7 +365,7 @@ function renderOverview(){
       plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+": "+fmt(c.raw)+"đ",afterBody:c=>"Pacing: "+Math.round(cl[c[0].dataIndex].e.pace)+"%"}}}}});
   const a=agg(ROWS);
   mk("cFunnel",{type:"bar",data:{labels:["Hiển thị","Click","Chuyển đổi"],datasets:[{data:[a.hien_thi,a.click,a.chuyen_doi],backgroundColor:["#1E56C2","#5B8DEF","#F28C28"],borderRadius:6}]},
-    options:{indexAxis:"y",scales:{x:{type:"logarithmic",ticks:{callback:v=>[1,10,100,1e3,1e4,1e5,1e6,1e7,1e8].includes(v)?fm(v):""},grid:{color:"#EEF1F6"}},y:{grid:{display:false}}},
+    options:{indexAxis:"y",scales:{x:{type:"logarithmic",ticks:{maxRotation:0,autoSkip:false,callback:v=>[1e3,1e4,1e5,1e6,1e7].includes(v)?fm(v):""},grid:{color:"#EEF1F6"}},y:{grid:{display:false}}},
       plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)+(c.dataIndex==1?" · CTR "+pct(a.ctr):c.dataIndex==2?" · CR "+pct(a.cr):"")}}}}});
   const sc=[...cl].sort((x,y)=>x.e.sc-y.e.sc);
   mk("cScore",{type:"bar",data:{labels:sc.map(x=>x.k),datasets:[{data:sc.map(x=>x.e.sc),backgroundColor:sc.map(x=>x.e.lv=="g"?"#1F9D55":x.e.lv=="y"?"#E5A100":"#D93838"),borderRadius:4}]},
