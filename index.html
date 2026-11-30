@@ -37,6 +37,9 @@ dialog{border:none;border-radius:12px;padding:20px;max-width:640px;width:95%}tex
 .chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
 #gate{position:fixed;inset:0;background:var(--pri);display:flex;align-items:center;justify-content:center;z-index:99}
 #gate .box{background:#fff;padding:28px;border-radius:14px;width:320px;text-align:center}#gate input{width:100%;margin:12px 0}
+.tabs{display:flex;gap:6px;margin:12px 0 0}.tabs button{background:#fff;color:var(--pri);border:1px solid var(--line);padding:8px 16px;font-weight:600}.tabs button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.hide{display:none}
+#wchart svg{width:100%;height:240px}
 #cTitle{font-size:16px;font-weight:700;color:var(--pri);margin:14px 0 0}
 </style>
 </head>
@@ -62,6 +65,8 @@ dialog{border:none;border-radius:12px;padding:20px;max-width:640px;width:95%}tex
     <button class="ghost" onclick="logout()">Đăng xuất</button>
     <span class="note" id="src"></span>
   </div>
+  <div class="tabs"><button id="tabAds" class="on" onclick="tab('ads')">Quảng cáo</button><button id="tabWeb" onclick="tab('web')">Website doagency.vn</button></div>
+  <div id="viewAds">
   <div class="chips" id="chips"></div>
   <div id="cTitle"></div>
 
@@ -75,6 +80,24 @@ dialog{border:none;border-radius:12px;padding:20px;max-width:640px;width:95%}tex
   <div class="card"><h2>Theo khách hàng</h2><div id="tClient"></div></div>
   <div class="card"><h2>Theo nền tảng</h2><div id="tPlat"></div></div>
   <div class="card"><h2>Chi tiết chiến dịch</h2><div id="tCamp"></div></div>
+  </div>
+
+  <div id="viewWeb" class="hide">
+    <div class="bar" style="margin-top:12px">
+      <span class="note" id="wsrc"></span>
+      <button class="ghost" onclick="openWebImport()">Nhập dữ liệu website</button>
+      <button class="ghost" onclick="dlWebTemplate()">Tải file mẫu CSV website</button>
+    </div>
+    <div class="kpis" id="wkpis"></div>
+    <div class="grid2">
+      <div class="card"><h2>Lượt truy cập và lead theo ngày</h2><div id="wchart"></div></div>
+      <div class="card"><h2>Đánh giá & đề xuất</h2><div id="walerts" style="max-height:260px;overflow:auto"></div></div>
+    </div>
+    <div class="card"><h2>Theo trang đích (landing page)</h2><div id="wPage"></div></div>
+    <div class="card"><h2>Theo nguồn truy cập</h2><div id="wSrc"></div></div>
+    <p class="note">Nguồn số liệu: GA4 doagency.vn (G-M3LC5GSW99) → Google Sheet (Make cập nhật hằng ngày). Lead = bấm Gọi + Zalo + Messenger + gửi form. Chi phí/lead chỉ tính nguồn quảng cáo trả phí, lấy chi tiêu của khách hàng "Do Agency (nội bộ)" bên tab Quảng cáo cùng khoảng ngày. Chỉ đếm khách đã bấm "Đồng ý" cookie.</p>
+  </div>
+
   <p class="note">Đơn vị: VNĐ. Benchmark CTR/CPM/CPC là giả định tham khảo thị trường VN, chỉnh trong mục <code>BENCH</code> của file. Pacing = chi tiêu thực / ngân sách dự kiến tới ngày lọc.</p>
 </div>
 
@@ -88,6 +111,18 @@ dialog{border:none;border-radius:12px;padding:20px;max-width:640px;width:95%}tex
     <button class="ghost" onclick="resetDemo()">Dùng dữ liệu mẫu</button>
     <button class="ghost" onclick="dlg.close()">Đóng</button>
     <button onclick="doImport()">Nhập</button>
+  </div>
+</dialog>
+
+<dialog id="wdlg">
+  <h3 style="margin-top:0">Nhập dữ liệu website</h3>
+  <p class="note">Link Google Sheet (tab dữ liệu GA4) xuất bản dạng CSV, hoặc dán CSV theo file mẫu website.</p>
+  <input id="wsUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?gid=...&output=csv" style="width:100%;margin-bottom:8px">
+  <textarea id="wpaste" placeholder="Dán CSV tại đây"></textarea>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px">
+    <button class="ghost" onclick="resetWebDemo()">Dùng dữ liệu mẫu</button>
+    <button class="ghost" onclick="wdlg.close()">Đóng</button>
+    <button onclick="doWebImport()">Nhập</button>
   </div>
 </dialog>
 
@@ -231,6 +266,7 @@ function table(el,groups,label){
   return list;
 }
 function render(){
+  if(VIEW=="web")return renderWeb();
   chips();
   const rows=filtered(),e=evaluate(rows),a=e.a;
   const K=[["Chi tiêu",fm(a.chi_tieu)+" đ","Ngân sách dự kiến "+fm(e.bud)],["Pacing ngân sách",isFinite(e.pace)?Math.round(e.pace)+"%":"–","Chuẩn 80–115%"],["Hiển thị",fm(a.hien_thi),"Tiếp cận "+fm(a.tiep_can)],["CTR",pct(a.ctr),"Tần suất "+(isFinite(a.freq)?a.freq.toFixed(2):"–")],["CPM",fmt(a.cpm)+" đ","/1.000 hiển thị"],["CPC",fmt(a.cpc)+" đ",fmt(a.click)+" click"],["Chuyển đổi",fmt(a.chuyen_doi),"Tỷ lệ CĐ "+pct(a.cr)],["CPA",fmt(a.cpa)+" đ","Mục tiêu "+(e.tc?fmt(e.tc):"–")],["Doanh thu",fm(a.doanh_thu)+" đ","ROAS "+(a.roas?a.roas.toFixed(2):"–")],["Điểm tối ưu",e.sc+"/100",e.lv=="g"?"Tốt":e.lv=="y"?"Cần tối ưu":"Báo động"]];
@@ -257,6 +293,99 @@ function chart(rows){
   $("chart").innerHTML=s;
 }
 
+
+// ====== WEBSITE (GA4) ======
+const WCOLS=["ngay","trang","nguon","luot_truy_cap","nguoi_dung","goi","zalo","messenger","form"];
+// Link CSV Google Sheet dữ liệu GA4 mặc định (để trống = dữ liệu mẫu)
+const DEFAULT_WEB_CSV="";
+// Map nguồn trả phí (GA4 source/medium) -> nền tảng bên tab Quảng cáo
+const PAID_MAP=[[/facebook|fb|instagram|meta/i,"Meta"],[/tiktok/i,"TikTok"],[/google/i,"Google"],[/zalo/i,"Zalo"],[/yandex/i,"Yandex"]];
+const isPaid=n=>/cpc|paid|ads|cpm/i.test(n);
+let WDATA=[],VIEW="ads";
+function webDemo(){
+  const pages=[["/",900,.020],["/tiktok-shop",380,.045],["/xay-kenh-tiktok",260,.035],["/livestream-ban-hang",220,.04],["/agency-mien-trung",160,.03],["/about-us",140,.01],["/services/marketing-theo-nganh-hang",120,.025]];
+  const srcs=[["google / organic",.34],["(direct) / (none)",.22],["facebook / cpc",.16],["tiktok / cpc",.10],["google / cpc",.08],["zalo / referral",.06],["facebook / referral",.04]];
+  let s=11,rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+  const out=[],today=new Date();
+  for(let d=89;d>=0;d--){const dt=new Date(today);dt.setDate(today.getDate()-d);const ds=dt.toISOString().slice(0,10);
+    pages.forEach(p=>srcs.forEach(q=>{
+      const v=Math.round(p[1]/30*q[1]*(0.6+rnd()*0.8));if(!v)return;
+      const lr=p[2]*(isPaid(q[0])?1.3:1)*(0.5+rnd());const leads=v*lr;
+      const pick=x=>Math.floor(leads*x*(0.6+rnd()*0.8)+rnd());
+      out.push({ngay:ds,trang:p[0],nguon:q[0],luot_truy_cap:v,nguoi_dung:Math.round(v*(0.8+rnd()*0.15)),goi:pick(.3),zalo:pick(.45),messenger:pick(.1),form:pick(.15)});
+    }));}
+  return out;
+}
+function parseWebCSV(t){return parseCSV(t).map(r=>{WCOLS.slice(0,3).forEach(k=>r[k]=String(r[k]??""));return r})}
+async function loadWeb(){
+  try{const u=localStorage.getItem("doweb_url")||DEFAULT_WEB_CSV;
+    if(u){WDATA=parseWebCSV(await (await fetch(u)).text());$("wsrc").textContent="Nguồn: Google Sheet GA4";return}}catch(e){}
+  try{const s=localStorage.getItem("doweb");if(s){WDATA=JSON.parse(s);$("wsrc").textContent="Nguồn: dữ liệu đã nhập";return}}catch(e){}
+  WDATA=webDemo();$("wsrc").textContent="Đang xem DỮ LIỆU MẪU website";
+}
+function wagg(rows){const a={v:0,u:0,goi:0,zalo:0,messenger:0,form:0};
+  rows.forEach(r=>{a.v+=r.luot_truy_cap;a.u+=r.nguoi_dung;a.goi+=r.goi;a.zalo+=r.zalo;a.messenger+=r.messenger;a.form+=r.form});
+  a.lead=a.goi+a.zalo+a.messenger+a.form;a.lr=a.lead/a.v*100;return a}
+function wfiltered(){const f=$("fFrom").value,t=$("fTo").value;return WDATA.filter(r=>(!f||r.ngay>=f)&&(!t||r.ngay<=t))}
+// Chi tiêu QC nội bộ Do Agency theo nền tảng, cùng khoảng ngày
+function inhouseSpend(){const f=$("fFrom").value,t=$("fTo").value,m={};
+  DATA.filter(r=>/do agency/i.test(r.khach_hang)&&(!f||r.ngay>=f)&&(!t||r.ngay<=t)).forEach(r=>m[r.nen_tang]=(m[r.nen_tang]||0)+r.chi_tieu);return m}
+function platOf(n){if(!isPaid(n))return "";const x=PAID_MAP.find(p=>p[0].test(n));return x?x[1]:""}
+function wtable(el,groups,label,spend){
+  const list=Object.entries(groups).map(([k,rs])=>({k,a:wagg(rs)})).sort((x,y)=>y.a.lead-x.a.lead);
+  const avg=wagg(Object.values(groups).flat()).lr;
+  let h=`<table><thead><tr><th>${label}</th><th>Lượt truy cập</th><th>Người dùng</th><th>Gọi</th><th>Zalo</th><th>Messenger</th><th>Form</th><th>Tổng lead</th><th>Tỷ lệ lead</th>${spend?"<th>Chi tiêu QC</th><th>Chi phí/lead</th>":""}<th>Đánh giá</th></tr></thead><tbody>`;
+  list.forEach(({k,a})=>{const lv=a.lr>=avg*1.2?"g":a.lr>=avg*0.7?"y":"r";
+    let sp="";if(spend){const pf=platOf(k),c=pf?spend[pf]||0:0;sp=`<td>${pf&&c?fmt(c):"–"}</td><td>${pf&&c&&a.lead?fmt(c/a.lead):"–"}</td>`}
+    h+=`<tr><td>${k}</td><td>${fmt(a.v)}</td><td>${fmt(a.u)}</td><td>${fmt(a.goi)}</td><td>${fmt(a.zalo)}</td><td>${fmt(a.messenger)}</td><td>${fmt(a.form)}</td><td><b>${fmt(a.lead)}</b></td><td>${pct(a.lr)}</td>${sp}<td><span class="tag ${lv}">${lv=="g"?"Tốt":lv=="y"?"Trung bình":"Thấp"}</span></td></tr>`});
+  $(el).innerHTML=h+"</tbody></table>";return {list,avg};
+}
+function renderWeb(){
+  const rows=wfiltered(),a=wagg(rows),spend=inhouseSpend();
+  const paid=rows.filter(r=>isPaid(r.nguon)),pa=wagg(paid);
+  let paidCost=0;Object.entries(group(paid,r=>platOf(r.nguon))).forEach(([p])=>{if(p)paidCost+=spend[p]||0});
+  const tk=wagg(rows.filter(r=>r.trang.startsWith("/tiktok-shop")));
+  const K=[["Lượt truy cập",fm(a.v),"Người dùng "+fm(a.u)],["Tổng lead",fmt(a.lead),"Tỷ lệ lead "+pct(a.lr)],["Bấm Gọi",fmt(a.goi),""],["Nhắn Zalo",fmt(a.zalo),""],["Messenger",fmt(a.messenger),""],["Gửi form",fmt(a.form),""],["Lead từ quảng cáo",fmt(pa.lead),"Tỷ lệ "+pct(pa.lr)],["Chi phí/lead QC",pa.lead&&paidCost?fmt(paidCost/pa.lead)+" đ":"–","Chi tiêu "+fm(paidCost)+" đ"],["Landing /tiktok-shop",fmt(tk.lead)+" lead",fmt(tk.v)+" lượt · "+pct(tk.lr)]];
+  $("wkpis").innerHTML=K.map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("");
+  const pg=wtable("wPage",group(rows,r=>r.trang),"Trang",false);
+  const sr=wtable("wSrc",group(rows,r=>r.nguon),"Nguồn / phương tiện",spend);
+  const al=[];
+  pg.list.filter(x=>x.a.v>=50&&x.a.lr<pg.avg*0.7).forEach(x=>al.push(["r",x.k,"Nhiều truy cập nhưng ít lead ("+pct(x.a.lr)+")","Thêm nút Gọi/Zalo nổi, rút gọn nội dung, đặt CTA ở màn hình đầu"]));
+  pg.list.filter(x=>x.a.lr>=pg.avg*1.2).slice(0,3).forEach(x=>al.push(["g",x.k,"Tỷ lệ lead tốt ("+pct(x.a.lr)+")","Dồn quảng cáo về trang này, nhân bản bố cục cho dịch vụ khác"]));
+  sr.list.filter(x=>isPaid(x.k)&&x.a.v>=50&&x.a.lr<sr.avg*0.7).forEach(x=>al.push(["y",x.k,"Quảng cáo kéo truy cập nhưng ít lead","Kiểm tra tệp nhắm và độ khớp mẫu quảng cáo với trang đích"]));
+  if(!a.lead&&a.v)al.push(["r","Toàn web","Có truy cập nhưng chưa ghi nhận lead","Kiểm tra banner cookie, GTM/GA4 và sự kiện call_click, zalo_click"]);
+  al.sort((x,y)=>"rgy".indexOf(x[0])-"rgy".indexOf(y[0]));
+  $("walerts").innerHTML=al.length?al.map(x=>`<div class="alert ${x[0]}"><b>${x[0]=="r"?"🔴":x[0]=="y"?"🟡":"🟢"} ${x[1]}</b>${x[2]}<br><span>→ ${x[3]}</span></div>`).join(""):'<div class="alert g"><b>🟢 Chưa có điểm cần xử lý</b></div>';
+  wchart(rows);
+}
+function wchart(rows){
+  const days=[...new Set(rows.map(r=>r.ngay))].sort(),m={};
+  rows.forEach(r=>{const d=m[r.ngay]=m[r.ngay]||{v:0,l:0};d.v+=r.luot_truy_cap;d.l+=r.goi+r.zalo+r.messenger+r.form});
+  const mv=Math.max(...days.map(d=>m[d].v),1),ml=Math.max(...days.map(d=>m[d].l),1);
+  const W=800,H=220,pl=50,bw=(W-pl)/Math.max(days.length,1);
+  let s=`<svg viewBox="0 0 ${W} ${H+30}">`;
+  for(let i=0;i<=4;i++){const y=H-H*i/4;s+=`<line x1="${pl}" x2="${W}" y1="${y}" y2="${y}" stroke="#E3E7EF"/><text x="${pl-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#6B7385">${fm(mv*i/4)}</text>`}
+  let path="";
+  days.forEach((d,i)=>{const h=m[d].v/mv*H;s+=`<rect x="${pl+i*bw+1}" y="${H-h}" width="${bw-2}" height="${h}" fill="#7EC5E7"><title>${d}: ${fmt(m[d].v)} lượt, ${fmt(m[d].l)} lead</title></rect>`;
+    path+=(i?"L":"M")+(pl+i*bw+bw/2)+","+(H-m[d].l/ml*H);
+    if(i%Math.ceil(days.length/10)==0)s+=`<text x="${pl+i*bw+bw/2}" y="${H+14}" font-size="10" text-anchor="middle" fill="#6B7385">${d.slice(5)}</text>`});
+  s+=`<path d="${path}" fill="none" stroke="#F28C28" stroke-width="2"/></svg><span style="margin-right:12px;font-size:12px"><i class="pf" style="background:#7EC5E7"></i>Lượt truy cập</span><span style="font-size:12px"><i class="pf" style="background:#F28C28"></i>Lead (thang riêng, tối đa ${fmt(ml)}/ngày)</span>`;
+  $("wchart").innerHTML=s;
+}
+function tab(v){VIEW=v;$("viewAds").classList.toggle("hide",v!="ads");$("viewWeb").classList.toggle("hide",v!="web");
+  $("tabAds").classList.toggle("on",v=="ads");$("tabWeb").classList.toggle("on",v=="web");
+  ["fClient","fPlat","fObj"].forEach(id=>$(id).parentElement.style.display=v=="web"?"none":"");
+  try{const u=new URL(location);v=="web"?u.searchParams.set("tab","web"):u.searchParams.delete("tab");history.replaceState(null,"",u)}catch(e){}
+  render()}
+const wdlg=$("wdlg");function openWebImport(){wdlg.showModal()}
+async function doWebImport(){try{const u=$("wsUrl").value.trim();
+  if(u){WDATA=parseWebCSV(await (await fetch(u)).text());localStorage.setItem("doweb_url",u);$("wsrc").textContent="Nguồn: Google Sheet GA4"}
+  else if($("wpaste").value.trim()){WDATA=parseWebCSV($("wpaste").value);localStorage.removeItem("doweb_url");try{localStorage.setItem("doweb",JSON.stringify(WDATA))}catch(e){}$("wsrc").textContent="Nguồn: dữ liệu dán"}
+  wdlg.close();render()}catch(e){alert("Lỗi đọc dữ liệu: "+e.message)}}
+function resetWebDemo(){try{localStorage.removeItem("doweb");localStorage.removeItem("doweb_url")}catch(e){}WDATA=webDemo();$("wsrc").textContent="Đang xem DỮ LIỆU MẪU website";wdlg.close();render()}
+function dlWebTemplate(){const csv=WCOLS.join(",")+"\n"+WDATA.slice(0,20).map(r=>WCOLS.map(c=>`"${r[c]}"`).join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download="mau_du_lieu_website_ga4.csv";a.click()}
+
 // ====== NHẬP / XUẤT ======
 const dlg=$("dlg");function openImport(){dlg.showModal()}
 async function doImport(){
@@ -276,7 +405,7 @@ function dlTemplate(){
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
 async function login(){if(await sha($("pw").value)===PASS_HASH){try{sessionStorage.setItem("doads_ok","1")}catch(e){}start()}else $("pwErr").textContent="Sai mật khẩu"}
 function logout(){try{sessionStorage.removeItem("doads_ok")}catch(e){}location.reload()}
-function start(){$("gate").style.display="none";load().then(()=>{fillFilters();render()})}
+function start(){$("gate").style.display="none";Promise.all([load(),loadWeb()]).then(()=>{fillFilters();let t="ads";try{t=new URLSearchParams(location.search).get("tab")=="web"?"web":"ads"}catch(e){}tab(t)})}
 try{if(sessionStorage.getItem("doads_ok"))start()}catch(e){}
 </script>
 </body>
