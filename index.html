@@ -246,7 +246,7 @@ function parseCSV(t){
   if(f||r.length){r.push(f);rows.push(r)}
   const h=rows.shift().map(x=>x.trim().toLowerCase().replace(/^﻿/,""));
   const txt=["ngay","khach_hang","nen_tang","chien_dich","muc_tieu","tai_khoan_id"];
-  return rows.filter(x=>x.length>1&&x.join("").trim()).map(x=>{const o={};h.forEach((k,i)=>{const v=(x[i]||"").trim();o[k]=txt.includes(k)?v:Number(v.replace(/[^\d.-]/g,""))||0});return o});
+  return rows.filter(x=>x.length>1&&x.join("").trim()).map(x=>{const o={};h.forEach((k,i)=>{const v=(x[i]||"").trim();o[k]=txt.includes(k)?v:(v===""?null:(Number(v.replace(/[^\d.-]/g,""))||0))});return o});
 }
 let DATA=[],IS_DEMO=false;
 const charts={};
@@ -277,10 +277,17 @@ async function load(){
 
 // ================= TÍNH TOÁN =================
 function agg(rows){
-  const a={chi_tieu:0,hien_thi:0,tiep_can:0,click:0,chuyen_doi:0,doanh_thu:0};
-  rows.forEach(r=>{for(const k in a)a[k]+=r[k]||0});
-  a.ctr=a.click/a.hien_thi*100;a.cpc=a.chi_tieu/a.click;a.cpm=a.chi_tieu/a.hien_thi*1000;a.cpa=a.chi_tieu/a.chuyen_doi;
-  a.roas=a.doanh_thu/a.chi_tieu;a.freq=a.hien_thi/a.tiep_can;a.cr=a.chuyen_doi/a.click*100;return a;
+  // Ô trống (null) = nền tảng không cung cấp số → không tính, hiển thị "–"
+  const K=["chi_tieu","hien_thi","tiep_can","click","chuyen_doi","doanh_thu"],a={},n={};K.forEach(k=>{a[k]=0;n[k]=0});
+  let spC=0,clC=0,spR=0,imR=0;
+  rows.forEach(r=>{K.forEach(k=>{if(r[k]!=null){a[k]+=r[k];n[k]++}});
+    if(r.chuyen_doi!=null){spC+=r.chi_tieu||0;clC+=r.click||0}
+    if(r.doanh_thu!=null)spR+=r.chi_tieu||0;
+    if(r.tiep_can!=null)imR+=r.hien_thi||0});
+  K.forEach(k=>{if(!n[k])a[k]=NaN});
+  a.ctr=a.click/a.hien_thi*100;a.cpc=a.chi_tieu/a.click;a.cpm=a.chi_tieu/a.hien_thi*1000;
+  a.cpa=a.chuyen_doi>0?spC/a.chuyen_doi:NaN;a.roas=a.doanh_thu>0?a.doanh_thu/spR:NaN;
+  a.freq=a.tiep_can>0?imR/a.tiep_can:NaN;a.cr=a.chuyen_doi>=0&&clC?a.chuyen_doi/clC*100:NaN;return a;
 }
 function budgetFor(rows){const m={};rows.forEach(r=>{const k=r.tai_khoan_id||(r.khach_hang+"|"+r.nen_tang+"|"+r.chien_dich);(m[k]=m[k]||{b:r.ngan_sach_thang||0,d:new Set()}).d.add(r.ngay)});
   let b=0;Object.values(m).forEach(x=>b+=x.b/30*x.d.size);return b}
@@ -295,7 +302,7 @@ function evaluate(rows){
   if(a.cpm>bm.cpm*1.4){sc-=12;is.push(["y","CPM cao: "+fmt(a.cpm)+"đ","Mở rộng tệp, thử Advantage+/Smart Targeting, đổi khung giờ"])}
   if(tc&&a.chuyen_doi){if(a.cpa>tc*1.3){sc-=25;is.push(["r","CPA vượt mục tiêu "+Math.round((a.cpa/tc-1)*100)+"%: "+fmt(a.cpa)+"đ / "+fmt(tc)+"đ","Tắt nhóm QC có CPA cao, dồn ngân sách cho nhóm tốt, kiểm tra landing/form"])}
     else if(a.cpa>tc){sc-=10;is.push(["y","CPA nhỉnh hơn mục tiêu: "+fmt(a.cpa)+"đ","Loại vị trí hiển thị kém, tối ưu tệp"])}}
-  if(tc&&!a.chuyen_doi&&a.chi_tieu>tc*2){sc-=25;is.push(["r","Đã tiêu "+fm(a.chi_tieu)+" nhưng chưa có chuyển đổi","Kiểm tra pixel/sự kiện, form, tracking"])}
+  if(tc&&a.chuyen_doi===0&&a.chi_tieu>tc*2){sc-=25;is.push(["r","Đã tiêu "+fm(a.chi_tieu)+" nhưng chưa có chuyển đổi","Kiểm tra pixel/sự kiện, form, tracking"])}
   if(pace>115){sc-=10;is.push(["y","Tiêu vượt ngân sách: "+Math.round(pace)+"%","Giảm ngân sách ngày hoặc báo khách nạp thêm"])}
   else if(pace<80){sc-=8;is.push(["y","Tiêu chậm: "+Math.round(pace)+"% ngân sách","Tăng bid/ngân sách, nới tệp để kịp KPI tháng"])}
   if(a.freq>3.5){sc-=8;is.push(["y","Tần suất cao: "+a.freq.toFixed(1),"Xoay creative, mở rộng tệp tránh bão hòa"])}
@@ -357,7 +364,7 @@ function renderKpis(){
   if(!ROWS.length)return;const e=evaluate(ROWS),a=e.a,p=agg(prevRows());
   const K=[
     ["Chi tiêu",fm(a.chi_tieu),delta(a.chi_tieu,p.chi_tieu,true)+"vs kỳ trước","hl"],
-    ["Pacing ngân sách",isFinite(e.pace)?Math.round(e.pace)+"%":"–","Dự kiến "+fm(e.bud)],
+    ["Pacing ngân sách",isFinite(e.pace)?Math.round(e.pace)+"%":"–","Dự kiến "+(e.bud>0?fm(e.bud):"–")],
     ["Hiển thị",fm(a.hien_thi),delta(a.hien_thi,p.hien_thi,true)+"Tiếp cận "+fm(a.tiep_can)],
     ["CTR",pct(a.ctr),delta(a.ctr,p.ctr,true)+"Tần suất "+(isFinite(a.freq)?a.freq.toFixed(2):"–")],
     ["CPM",fmt(a.cpm)+"đ",delta(a.cpm,p.cpm,false)+"/1.000 hiển thị"],
@@ -404,7 +411,7 @@ function sortable(el,cols,rows,rowFn,key0){
 }
 const METCOLS=[["chi","Chi tiêu"],["bud","Ngân sách DK"],["pace","Pacing"],["imp","Hiển thị"],["ctr","CTR"],["cpm","CPM"],["cpc","CPC"],["conv","Chuyển đổi"],["cpa","CPA"],["tc","CPA mục tiêu"],["roas","ROAS"],["freq","Tần suất"],["sc","Đánh giá"]];
 const vals=(k,e)=>({k,chi:e.a.chi_tieu,bud:e.bud,pace:e.pace,imp:e.a.hien_thi,ctr:e.a.ctr,cpm:e.a.cpm,cpc:e.a.cpc,conv:e.a.chuyen_doi,cpa:e.a.cpa,tc:e.tc,roas:e.a.roas,freq:e.a.freq,sc:e.sc});
-const metCells=(v,e)=>`<td>${fmt(v.chi)}</td><td>${fmt(v.bud)}</td><td>${pbar(v.pace)}</td><td>${fmt(v.imp)}</td><td>${pct(v.ctr)}</td><td>${fmt(v.cpm)}</td><td>${fmt(v.cpc)}</td><td>${fmt(v.conv)}</td><td>${fmt(v.cpa)}</td><td>${v.tc?fmt(v.tc):"–"}</td><td>${v.roas?v.roas.toFixed(2):"–"}</td><td>${isFinite(v.freq)?v.freq.toFixed(2):"–"}</td><td>${tag(e)}</td>`;
+const metCells=(v,e)=>`<td>${fmt(v.chi)}</td><td>${v.bud>0?fmt(v.bud):"–"}</td><td>${pbar(v.pace)}</td><td>${fmt(v.imp)}</td><td>${pct(v.ctr)}</td><td>${fmt(v.cpm)}</td><td>${fmt(v.cpc)}</td><td>${fmt(v.conv)}</td><td>${fmt(v.cpa)}</td><td>${v.tc?fmt(v.tc):"–"}</td><td>${v.roas?v.roas.toFixed(2):"–"}</td><td>${isFinite(v.freq)?v.freq.toFixed(2):"–"}</td><td>${tag(e)}</td>`;
 function renderClients(){
   const g=Object.entries(group(ROWS,r=>r.khach_hang)).map(([k,rs])=>{const e=evaluate(rs);return {k,e,v:vals(k,e),pf:uniq(rs,"nen_tang")}});
   $("ccards").innerHTML=g.sort((a,b)=>b.e.a.chi_tieu-a.e.a.chi_tieu).map(x=>{const e=x.e,a=e.a;return`<div class="cc" data-c="${esc(x.k)}">
